@@ -12,7 +12,7 @@ package manager (fonts load from Google Fonts). Push to `main` and GitHub Pages 
 ## Structure
 
 ```
-index.html                          Notebook front page: statement, Fig. 1 live sim, work index, lab log
+index.html                          Notebook front page: statement, work index, live Q-learning figure, direction, lab log
 projects/index.html                 Index of all work, filterable by topic, with status markers
 projects/<slug>/index.html          Case studies (manipulator-rl, px4-rotor-failure, safe-rl-nav,
                                     slam-nav-mecanum, rl-cartpole-dqn, chair-occupation, uno-q-vision-servo)
@@ -20,7 +20,7 @@ about/index.html                    Background, toolkit, reading
 404.html                            Not-found page
 assets/css/main.css                 The entire stylesheet (paper/ink tokens, margin notes, booktabs tables)
 assets/js/main.js                   Theme toggle and project filtering
-assets/js/swarm.js                  Fig. 1: multi-agent consensus/formation demo (canvas, no deps)
+assets/js/qgrid.js                  Fig. 1: tabular Q-learning gridworld (canvas, no deps)
 assets/img/projects/                Figures pulled from the project repos
 sitemap.xml, robots.txt             SEO
 ```

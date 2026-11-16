@@ -9,11 +9,11 @@
 (function () {
   "use strict";
 
-  var canvas = document.getElementById("swarm");
+  var canvas = document.getElementById("q-canvas");
   if (!canvas || !canvas.getContext) return;
   var ctx = canvas.getContext("2d");
   var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var rEp = document.querySelector("[data-sim-edges]"), rSucc = document.querySelector("[data-sim-err]"), rEps = document.querySelector("[data-sim-t]"), rRet = document.querySelector("[data-q-ret]");
+  var rEp = document.querySelector("[data-q-ep]"), rSucc = document.querySelector("[data-q-succ]"), rEps = document.querySelector("[data-q-eps]"), rRet = document.querySelector("[data-q-ret]");
   var speedSel = document.getElementById("q-speed"), twoBox = document.getElementById("q-two"), resetBtn = document.getElementById("q-reset");
 
   var COLS = 12, ROWS = 7, FLOOR = 0, WALL = 1, PIT = 2, GOAL = 3;
@@ -25,7 +25,7 @@
   var learned = false, announce = false, grid = [], agents = [], eps = 1, ep = 0, steps = 0, hist = [], wins = [], running = false, visible = true, last = 0, raf = 0, col = {};
   var w = 0, h = 0, dpr = 1, T = 20, mx = 0, my = 0, plot = null;
 
-  var BOT = ["...XX...", ".XXXXXX.", "XXOXXOXX", "XXXXXXXX", ".XXXXXX.", ".XXXXXX.", ".XX..XX.", ".XX..XX."];
+  var BOT = ["...Y....", "...X....", ".XXXXXX.", "XOOOOOOX", "XXXXXXXX", ".XXXXXX.", "OO.XX.OO", "OO....OO"];
   var COIN = [".YYY.", "YYWYY", "YYWYY", "YYWYY", ".YYY."];
 
   function css(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
@@ -38,8 +38,8 @@
     for (var y = 0; y < ROWS; y++) for (var x = 0; x < COLS; x++) { var c = MAP0[y][x]; grid.push(c === "#" ? WALL : c === "P" ? PIT : c === "G" ? GOAL : FLOOR); }
   }
   function newAgent(i) { return { Q: new Float32Array(COLS * ROWS * 4), x: STARTS[i][0], y: STARTS[i][1], done: false, win: false, ret: 0 }; }
-  function resetAll() {
-    loadMap(); agents = [newAgent(0)]; if (twoBox && twoBox.checked) agents.push(newAgent(1));
+  function resetAll(keepMap) {
+    if (!keepMap || !grid.length) loadMap(); agents = [newAgent(0)]; if (twoBox && twoBox.checked) agents.push(newAgent(1));
     eps = 1; ep = 0; steps = 0; hist = []; wins = []; restartEpisode();
   }
   function restartEpisode() { agents.forEach(function (a, i) { a.x = STARTS[i][0]; a.y = STARTS[i][1]; a.done = false; a.win = false; a.ret = 0; }); steps = 0; }
@@ -73,7 +73,7 @@
   function endEpisode() {
     hist.push(agents[0].ret); wins.push(agents[0].win ? 1 : 0); if (hist.length > 400) { hist.shift(); wins.shift(); }
     ep++; eps = Math.max(EPS_MIN, eps * EPS_DECAY); restartEpisode();
-    if (announce && !learned && ep >= 20 && successRate() >= 0.9) { learned = true; document.dispatchEvent(new CustomEvent("gw:learned")); }
+    if (announce && !learned && ep >= 20 && successRate() >= 0.9) { learned = true; }
   }
   function successRate() { var n = Math.min(20, wins.length); if (!n) return 0; var s = 0; for (var i = wins.length - n; i < wins.length; i++) s += wins[i]; return s / n; }
 
@@ -123,6 +123,10 @@
         var best = 0; for (k = 1; k < 4; k++) if (a0.Q[s * 4 + k] > a0.Q[s * 4 + best]) best = k;
         ctx.globalAlpha = 0.9; arrow(px + T / 2, py + T / 2, best, Math.max(3, T * 0.2), col.ink); ctx.globalAlpha = 1;
       }
+      if (agents[1] && (Math.abs(maxQ(agents[1].Q, s)) > 0.02)) {
+        var b1 = 0; for (k = 1; k < 4; k++) if (agents[1].Q[s * 4 + k] > agents[1].Q[s * 4 + b1]) b1 = k;
+        arrow(px + T * 0.8, py + T * 0.8, b1, Math.max(2, T * 0.1), col["gw-coin"]);
+      }
     }
     ctx.strokeStyle = col.rule; ctx.lineWidth = 1; ctx.strokeRect(mx - 0.5, my - 0.5, T * COLS + 1, T * ROWS + 1);
     // start marks
@@ -131,7 +135,7 @@
     // agents
     agents.forEach(function (a, i) {
       if (a.done && !a.win) ctx.globalAlpha = 0.45;
-      sprite(BOT, mx + a.x * T + Math.floor((T - 8 * ps) / 2), my + a.y * T + Math.floor((T - 8 * ps) / 2), ps, { X: i ? col["gw-coin"] : col["gw-agent"], O: col["gw-eye"] });
+      sprite(BOT, mx + a.x * T + Math.floor((T - 8 * ps) / 2), my + a.y * T + Math.floor((T - 8 * ps) / 2), ps, { X: i ? col["gw-coin"] : col["gw-agent"], O: col["gw-eye"], Y: i ? col["gw-agent"] : col["gw-coin"] });
       ctx.globalAlpha = 1;
     });
     if (plot) drawPlot();
@@ -173,7 +177,7 @@
   function trainOffline(episodes) { var target = ep + episodes; var guard = 0; while (ep < target && guard++ < 400000) stepAll(); draw(); }
 
   function tool() { var r = document.querySelector('input[name="q-tool"]:checked'); return r ? r.value : "wall"; }
-  canvas.addEventListener("pointerdown", function (e) {
+  canvas.addEventListener("click", function (e) {
     var r = canvas.getBoundingClientRect(), x = Math.floor((e.clientX - r.left - mx) / T), y = Math.floor((e.clientY - r.top - my) / T);
     if (x < 0 || y < 0 || x >= COLS || y >= ROWS) return;
     var i = idx(x, y), isStart = STARTS.slice(0, agents.length).some(function (s) { return s[0] === x && s[1] === y; }), t = tool();
@@ -183,11 +187,10 @@
     else if (t === "erase") grid[i] = FLOOR;
     else if (t === "goal") { if (grid[i] === WALL) return; for (var k = 0; k < grid.length; k++) if (grid[k] === GOAL) grid[k] = FLOOR; grid[i] = GOAL; }
     eps = Math.max(eps, 0.35); restartEpisode();
-    document.dispatchEvent(new CustomEvent("gw:edited"));
     if (reduced) trainOffline(200); else draw();
   });
-  if (resetBtn) resetBtn.addEventListener("click", function () { resetAll(); if (reduced) trainOffline(200); else draw(); });
-  if (twoBox) twoBox.addEventListener("change", function () { resetAll(); if (reduced) trainOffline(200); else draw(); });
+  if (resetBtn) resetBtn.addEventListener("click", function () { resetAll(true); if (reduced) trainOffline(200); else draw(); });
+  if (twoBox) twoBox.addEventListener("change", function () { resetAll(true); if (reduced) trainOffline(200); else draw(); });
   window.addEventListener("resize", function () { layout(); draw(); });
   document.addEventListener("visibilitychange", function () { document.hidden ? stop() : start(); });
   new MutationObserver(function () { colours(); draw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
