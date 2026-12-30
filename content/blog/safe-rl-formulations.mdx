@@ -1,0 +1,30 @@
+---
+title: Three ways to write a collision constraint
+summary: Penalty, Lagrangian cost and barrier cost, written side by side.
+kind: Technical explanation
+date: "2026-10-05"
+draft: true
+interests: [safety, control, robot-learning]
+---
+The same requirement can enter a learning problem in three quite different ways.
+
+## Penalty
+$$
+r' = r - k \cdot \mathbb{1}[\text{collision}]
+$$
+
+Simple, but the constraint is only as strong as the weight $k$.
+
+## Lagrangian
+$$
+\max_{\pi} J_r(\pi) \quad \text{subject to} \quad J_c(\pi) \le d
+$$
+
+The multiplier $\lambda$ rises while the budget $d$ is exceeded, so the weight is learned rather than tuned.
+
+## Barrier cost
+$$
+h(x_{t+1}) - h(x_t) \ge -\alpha\, h(x_t)
+$$
+
+With $h$ a clearance function, violating this penalises approaching an obstacle too fast before any contact. Used as a training signal rather than a filter on actions, it gives **no guarantee by itself**.

@@ -1,0 +1,35 @@
+---
+title: Safe RL Navigation
+short: Safe RL
+summary: A robot must reach a goal without touching anything. Three ways of telling it so, not yet compared.
+domain: AI safety
+status: in progress
+year: "2026"
+stack: [MuJoCo, Gymnasium, PPO]
+interests: [safety, robot-learning, control, marl]
+order: 5
+links:
+  - { label: "Code on GitHub", href: "https://github.com/Amartya106/safe-rl-nav" }
+---
+## Overview and motivation
+The experiment is about **how** a safety requirement enters learning: as a penalty, as a constrained optimisation, or as a barrier condition. It is also the single-agent version of a multi-agent problem, where learners must not collide with each other while they learn to coordinate.
+
+## Problem formulation
+A disc robot of radius 0.15 m moves in an 8 × 8 m arena with up to eight obstacles. It observes 21 numbers, including 16 rangefinder rays, and commands a 2-D velocity.
+
+## Hypothesis and approach
+The same learner, PPO, is used in every phase, so differences come from how safety is encoded. A penalty shapes the reward, $r' = r - k\,\mathbb{1}[\text{collision}]$. PPO-Lagrangian treats collisions as a cost with a budget $d$. A barrier cost penalises approaching an obstacle too fast, before any collision happens.
+
+## Technical methodology
+The three formulations are written out in the [blog](/blog/safe-rl-formulations/).
+
+## Experimental setup
+Physics steps at 2 ms, control at 50 ms, 400-step episodes.
+
+<Figure src="/media/safe-rl/step_response.png" width={640} height={480} alt="Step response of the simulated robot's velocity actuator" caption="The one check run so far. The actuator time constant matches the value predicted from mass and velocity gain." />
+
+## Results and visualizations
+**No training results yet.** The environment and `step()` are written; nothing has been trained.
+
+## Future directions
+Train all three, then compare success rate, collision rate, cumulative cost, minimum clearance and collisions during training.

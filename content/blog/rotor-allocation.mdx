@@ -1,0 +1,17 @@
+---
+title: What happens to the allocation matrix when a rotor weakens
+summary: A short explanation of effectiveness, pseudo-inverses and lost rank.
+kind: Technical explanation
+date: "2026-09-15"
+draft: true
+interests: [control]
+---
+A flight controller asks for thrust and three torques, a wrench $\tau$. The motors are commanded through the effectiveness matrix $B$:
+
+$$
+u = B^{+}\tau
+$$
+
+A weakened rotor is a scaled column, $B_e = B\,\mathrm{diag}(e_1, e_2, e_3, e_4)$ with $0 \le e_i \le 1$. While every $e_i > 0$ the square matrix can still be inverted, but the weak motor is asked for more and soon saturates. At $e_i = 0$ a column vanishes and the rank drops to three: four independent quantities can no longer all be met, and the allocator has to choose what to give up.
+
+[Simulation results](/engineering/px4-rotor-failure/)

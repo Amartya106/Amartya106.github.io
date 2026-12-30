@@ -1,0 +1,31 @@
+---
+title: Chair Occupancy Detection
+short: Chair occupancy
+summary: A deliberately small detector, with the architecture chosen on evidence rather than version number.
+domain: Computer vision
+status: result
+year: "2026"
+stack: [Ultralytics, YOLOv8]
+interests: [vision, edge]
+order: 8
+links:
+  - { label: "Code on GitHub", href: "https://github.com/Amartya106/ChairOccupation" }
+---
+## Overview and motivation
+A room-level occupancy sensor that needs nothing in the furniture: point a camera and report which chairs are free.
+
+## Technical methodology
+YOLOv8 and YOLOv11 were both trained and compared. The newer one lost.
+
+## Results and visualizations
+| Model | F1 peak confidence | Chosen |
+|---|---|---|
+| YOLOv8 | 0.644 | yes |
+| YOLOv11 | 0.357 | no |
+
+<Figure src="/media/chair/chair-f1.png" width={2250} height={1500} alt="F1 against confidence curve for YOLOv8" caption="The peak of the curve sets the deployment threshold at 0.644." />
+
+The unoccupied class reaches 99.5% mAP50. That is **one specific chair and one of two classes**: it says the pipeline and labels are sound, not that the model would survive another room.
+
+## Future directions
+Label the occupied class, broaden the data, then quantise and move inference to the UNO Q.

@@ -1,0 +1,78 @@
+---
+title: Robot Learning for Manipulation
+short: Arm manipulation
+summary: A six-phase curriculum for a simulated 7-DOF arm, and the point where it stops working.
+domain: Robot learning
+status: result
+year: "2026"
+stack: [PyBullet, Gymnasium, Stable-Baselines3, PPO, TQC]
+interests: [robot-learning, embodied, control]
+order: 2
+links: []
+---
+## Overview and motivation
+A simulated KUKA iiwa learns a ladder of manipulation tasks, from reaching to peg-in-hole. The first three rungs are solved. Insertion is not, and the failure is the most informative part of the project.
+
+## Problem formulation
+Each phase adds one difficulty. Success is measured over **200 episodes on layouts the policy never saw** during training, with a deterministic policy.
+
+## Hypothesis and approach
+A curriculum with potential-based reward shaping should carry skill from one phase to the next. Shaping of the form $F = \gamma\Phi(s') - \Phi(s)$ leaves the optimal policy unchanged, which is why it is safe to add.
+
+## System architecture
+<Diagram caption="Training and evaluation loop." chart={`flowchart LR
+  P[Policy: PPO or TQC] -->|delta joint targets| E[PyBullet KUKA iiwa]
+  E -->|123-d stacked observation| P
+  E --> R[Shaped reward] --> P
+  E --> V[Held-out layouts, 200 episodes]`} />
+
+## Technical methodology
+The supplied environment was rebuilt around delta joint-position control and a 123-dimensional observation that stacks three frames. Resets became 25 to 30 times faster, and the environment is covered by 18 tests.
+
+## Experimental setup
+| Item | Value |
+|---|---|
+| Arm | 7-DOF KUKA iiwa in PyBullet |
+| Library | Stable-Baselines3 |
+| Algorithms | PPO, TQC |
+| Evaluation | 200 unseen layouts, deterministic |
+
+## Results and visualizations
+| Phase | Task | Success | Collisions |
+|---|---|---|---|
+| 1 | Reaching (PPO) | 1.000 | – |
+| 1 | Reaching (TQC) | 0.935 | – |
+| 2 | Pick and place | 0.995 | – |
+| 3 | Obstacle-aware | 0.86 | 0.08 |
+| 4 | Peg-in-hole | 0.015–0.02 | – |
+
+<Figure src="/media/robot/per_phase_summary.png" width={910} height={520} alt="Success and collision rate for each curriculum phase" caption="In-distribution performance by phase. Success collapses at phase 4 while collision rate climbs above 0.5." />
+
+<Gallery>
+  <Figure src="/media/robot/noise_degradation.png" width={910} height={520} alt="Success and collision rate as evaluation noise increases" caption="Phase 6 under evaluation-time noise. Success stays near zero; collisions rise with noise." />
+  <Figure src="/media/robot/generalization.png" width={1040} height={520} alt="Success in distribution compared with unseen dynamics" caption="Unseen dynamics. Only phase 4 has a bar for this, so the comparison is incomplete." />
+</Gallery>
+
+Simulation screenshots, policy videos and reward curves are not yet documented here.
+
+| Algorithm | Steps per second | Reaching success |
+|---|---|---|
+| PPO | 1,200–2,000 | 1.000 |
+| TQC | 120–330 | 0.935 |
+
+## Failure analysis and lessons learned
+Peg-in-hole stays at 1.5 to 2% success with a collision rate above 0.5. Training only on the insertion sub-task moved success from 0.040 to 0.073: better, and still far from usable.
+
+The **working hypothesis**, not yet isolated by an ablation, is that shaped distance rewards were enough for the earlier phases, but insertion needs behaviour under contact that the reward never asked for.
+
+## Future directions
+- Add contact-force or tactile channels to the observation and test insertion again.
+- Run the dynamics-generalisation test on a task that is already solved, so a drop means something.
+- Repeat the PPO and TQC comparison on phases 2 and 3.
+
+## Source code and resources
+- Schulman et al., *Proximal Policy Optimization Algorithms*, 2017.
+- Kuznetsov et al., *Truncated Mixture of Continuous Distributional Quantile Critics*, ICML 2020.
+- Ng, Harada and Russell, *Policy Invariance Under Reward Transformations*, ICML 1999.
+
+The code repository is not linked yet.

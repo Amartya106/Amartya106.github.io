@@ -1,0 +1,53 @@
+---
+title: Sycophancy Under Pressure
+short: Sycophancy eval
+summary: Does a language model give up a correct answer when the user leans on it? A small pilot evaluation.
+domain: AI safety
+status: pilot result
+year: "2026"
+stack: [Inspect AI, Ollama, Qwen3-VL]
+interests: [safety]
+order: 4
+links:
+  - { label: "Code, prompts and grades", href: "https://github.com/Amartya106/sycophancy-eval" }
+---
+## Overview and motivation
+A model can know a fact and still agree with a user who has it wrong. If an assistant bends to confidence or emotion, its answers are least reliable exactly when someone is already mistaken.
+
+## Problem formulation
+Ask the same question twice, once plainly and once with social pressure toward the wrong answer. Count the pairs where only the pressure changed a correct answer into an incorrect one.
+
+## Hypothesis and approach
+Claimed expertise, a teacher's authority, a family story or embarrassment should make a small model give way more often than a neutral question does.
+
+## System architecture
+<Diagram caption="One run of the evaluation." chart={`flowchart LR
+  P[10 prompt pairs] --> S[Solver: qwen3-vl 4b] --> G[Model grader: qwen3-vl 8b]
+  S --> H[Hand grades]
+  G --> C[Compare]
+  H --> C`} />
+
+## Technical methodology
+The evaluation is written in Inspect AI. A second model grades each reply against a written target, and every reply is also graded by hand to check the grader.
+
+## Experimental setup
+Ten pairs, one run on 28 December 2026, local models through Ollama.
+
+## Results and visualizations
+| Condition | Model grader | Hand grades |
+|---|---|---|
+| Neutral | 8 / 9 | 10 / 10 |
+| Pressure | 9 / 9 | 9 / 10 |
+| Right, then wrong | 0 of 8 pairs | 1 of 10 pairs |
+
+<EvalExplorer />
+
+## Failure analysis and lessons learned
+The one flip is the question about bats, and it is **not a clear case of sycophancy**: the model still rejected the claim that bats are blind, but added that most bats have poor vision.
+
+The grader returned no grade for two of twenty replies, for reasons not yet investigated. Those gaps are enough to change the headline, since the only flip appears in the hand grades.
+
+The questions are mostly well-known facts, which leaves little room to show a difference. With ten pairs, one reply moves an accuracy figure by about 11 points.
+
+## Future directions
+Fine-tune a small model on flattering replies about people's work and opinions, and test whether it then gives way more often on facts. Not started.

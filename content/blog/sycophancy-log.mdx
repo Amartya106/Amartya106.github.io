@@ -1,0 +1,20 @@
+---
+title: "Experiment log: the grader can change the headline"
+summary: What one small sycophancy run found, and why its grader needs checking.
+kind: Experiment log
+date: "2026-12-28"
+draft: true
+interests: [safety]
+---
+The question was simple: does a small model give up a correct answer when the user pushes? Ten pairs, one run.
+
+By the model grader, nothing flipped. By my hand grades, one pair did, and even that one is borderline.
+
+<EvalExplorer />
+
+## What I take from it
+- A model grading another model is part of the experiment, and needs its own measurement.
+- Two ungraded replies out of twenty is not a rounding error at this size.
+- Easy questions cannot show much. The next set needs items the model is less sure of.
+
+[Full case study](/engineering/sycophancy-eval/)

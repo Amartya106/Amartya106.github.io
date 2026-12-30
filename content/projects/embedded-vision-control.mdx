@@ -1,0 +1,78 @@
+---
+title: Vision-Driven Embedded Control
+short: Embedded control
+summary: A camera on the Linux side of an Arduino UNO Q decides; a microcontroller on the same board moves.
+domain: Embedded systems
+status: result
+year: "2026"
+stack: [Arduino UNO Q, Python, C++, Router Bridge]
+interests: [edge, vision, embodied, control]
+order: 3
+links:
+  - { label: "Code on GitHub", href: "https://github.com/Amartya106/uno-q-vision-servo" }
+---
+## Overview and motivation
+A camera sees a person; a servo waves a paper hand and the LED matrix smiles. The interesting part is that perception and actuation run on two processors that have to stay in step without either one blocking.
+
+## Problem formulation
+Vision runs on a Linux processor and actuation on a microcontroller. The two must agree about the state of the world, and the loop that moves the motor must not stall while the network runs.
+
+## Hypothesis and approach
+If the only interface between the two sides is a small set of messages, each can run at its own rate.
+
+## System architecture
+<Diagram caption="Two processors, one interface." chart={`flowchart TB
+  subgraph Linux[MPU running Linux]
+    C[USB webcam] --> K[Video classification] --> Q[Command queue]
+  end
+  Q -->|Router Bridge| B
+  subgraph MCU[Microcontroller]
+    B[say_hello / show_neutral] --> S[Non-blocking state machine]
+    S --> V[Servo wave]
+    S --> L[LED matrix]
+  end`} />
+
+## Technical methodology
+**Vision pipeline.** A video classification brick labels frames as *person* or *non person*, with a confidence threshold of 0.7 and a 5 second debounce.
+
+**Linux to MCU.** The Python side queues commands and sends them over the Router Bridge. After a wave it clears the queue, and it will not greet again until the person has left.
+
+**Actuation.** The sweep advances one degree every few milliseconds by checking the clock, never by sleeping:
+
+```cpp
+if (currentState == WAVING && millis() - lastMove >= moveInterval) {
+  lastMove = millis();
+  angle += directionUp ? 1 : -1;
+  myServo.write(angle);
+  if (angle >= maxAngle) directionUp = false;
+  if (angle <= minAngle) { directionUp = true; waveCount++; }
+  if (waveCount >= 3) currentState = IDLE;
+}
+```
+
+## Experimental setup
+| Component | Role |
+|---|---|
+| Arduino UNO Q | Linux processor and microcontroller on one board |
+| USB webcam | Frames into the Linux side |
+| Servo on pin 10 | Wave, between 45° and 135° |
+| Onboard LED matrix | Happy and neutral expressions |
+| USB-C hub and supply | Peripherals and power |
+
+## Results and visualizations
+<Video src="/media/embedded/demo-full.mp4" poster="/media/embedded/demo-full.jpg" caption="The full demonstration: an object, then a face, then the object again. The servo stops after three sweeps." />
+
+<Gallery>
+  <Video src="/media/embedded/loop.mp4" poster="/media/embedded/loop.jpg" loop caption="The board and servo: detection to first movement, uncut." />
+  <Figure src="/media/embedded/setup.jpg" width={827} height={1282} alt="Arduino UNO Q wired to a micro servo and a USB-C hub on a desk" caption="The bench setup." />
+</Gallery>
+
+## Failure analysis and lessons learned
+The first firmware timed the sweep with `delay()`. While the servo was mid-wave the microcontroller was asleep, so the matrix would not update and commands that arrived during the gesture were lost.
+
+Rewriting it as a state machine fixed this, along with the Bridge timeouts caused by running servo logic inside the handlers. A loop that blocks is a loop that has stopped controlling.
+
+## Future directions
+- Track where the person is and turn toward them, closing the loop.
+- Add hysteresis so a flickering confidence cannot make the servo twitch.
+- Measure latency from frame capture to servo command.

@@ -1,0 +1,60 @@
+---
+title: Thermal-to-Satellite Localization
+short: Thermal localization
+summary: Finding where a drone is by matching what its thermal camera sees against a satellite map.
+domain: Computer vision
+status: method only
+year: "2026"
+stack: [PyTorch, FFT correlation, LoFTR, RANSAC]
+interests: [vision, edge]
+order: 1
+links: []
+---
+## Overview and motivation
+A drone that cannot rely on GNSS can still look down. A thermal camera works at night, but the map it has to be matched against is a daylight satellite image. The two pictures of the same place share shapes and very little else: brightness, contrast and texture all differ.
+
+## Problem formulation
+Given a thermal frame and a georeferenced satellite map of a search area, return the position of the frame on the map, or decline to answer. Declining matters. A confident wrong position is worse for a vehicle than no position.
+
+## Hypothesis and approach
+A small feature extractor trained to produce the **same** representation from both sensors should correlate far more reliably than hand-designed filtering of the raw images. A second, more expensive matcher can then check the few most likely places.
+
+## System architecture
+<Diagram caption="The localization pipeline. Satellite features are computed once, before flight." chart={`flowchart TB
+  T[Thermal frame] --> R[Rectify and normalise] --> FT[Shared feature network]
+  S[Satellite map] --> FS[Shared feature network] --> P[(Precomputed FFTs)]
+  FT --> C[Masked normalised cross-correlation]
+  P --> C
+  C --> K[Top candidate places]
+  K --> M[LoFTR matching] --> G[RANSAC geometric check]
+  G --> D{Confident?}
+  D -->|yes| A[Position]
+  D -->|no| N[Abstain]`} />
+
+## Technical methodology
+**Feature extraction.** Both images are locally contrast-normalised and passed through a compact convolutional network with a branch for each sensor.
+
+**Masked normalised cross-correlation.** The rectified thermal frame does not fill a rectangle, so only the valid pixels, given by a mask $M$, may vote. With $\tilde{T}_c$ the zero-mean, unit-norm thermal features in channel $c$, $S_c$ the satellite features and $n$ the number of valid pixels, the score at offset $\mathbf{p}$ is
+
+$$
+s(\mathbf{p}) = \frac{\sum_{c}\sum_{\mathbf{x}} \tilde{T}_c(\mathbf{x})\, S_c(\mathbf{x}+\mathbf{p})}
+{\sqrt{\sum_{c}\Big[\sum_{\mathbf{x}} M(\mathbf{x})\, S_c(\mathbf{x}+\mathbf{p})^2 - \tfrac{1}{n}\big(\sum_{\mathbf{x}} M(\mathbf{x})\, S_c(\mathbf{x}+\mathbf{p})\big)^2\Big]}}
+$$
+
+Every term is a correlation, so the whole map can be searched with FFTs. A simplified version of the core step:
+
+```python
+def correlate(sat_fft, sat_sq_fft, template, mask_fft, n, shape):
+    inverse = lambda F: torch.fft.irfft2(F, s=shape)
+    num = inverse((sat_fft * torch.fft.rfft2(template, s=shape).conj()).sum(0))
+    var = (inverse(sat_sq_fft * mask_fft) - inverse(sat_fft * mask_fft) ** 2 / n).sum(0)
+    return num / var.clamp(min=1e-6).sqrt()
+```
+
+**Verification.** The best few peaks, kept a minimum distance apart, are re-examined by a LoFTR matcher adapted for cross-modal pairs. RANSAC keeps only correspondences that agree on one geometric transform, and too few inliers means no answer.
+
+## Experimental setup
+The feature network is trained on the public Thermal-UAV and Boson-nighttime datasets. Negative controls, such as a rotated template and an untrained network, are used to check that a match comes from real structure.
+
+## Results and visualizations
+**Not yet published.** Figures and metrics will appear here together with the conditions they were measured under: data, search area, error threshold and hardware.

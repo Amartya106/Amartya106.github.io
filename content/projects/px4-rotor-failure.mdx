@@ -1,0 +1,41 @@
+---
+title: Control Allocation Under Rotor Failure
+short: Rotor failure
+summary: What PX4's allocator does when one rotor delivers less than it is told to.
+domain: Control
+status: result
+year: "2026"
+stack: [PX4 SITL, Gazebo, C++]
+interests: [control, safety, embodied]
+order: 6
+links: []
+---
+## Overview and motivation
+PX4's allocator assumes every rotor delivers what it is told to. When one degrades, does the vehicle stay in the air?
+
+## Problem formulation
+A quadrotor has four actuators for a four-dimensional command. The effectiveness matrix $B$ is inverted to find motor commands, $u = B^{+}\tau$. Scaling one column down removes authority, and at 0% the matrix loses rank.
+
+## Technical methodology
+- A per-rotor effectiveness scale inside `ActuatorEffectivenessRotors`, scaling each column of $B$.
+- A `failure_scheduler` module that steps a chosen rotor through levels on a timer.
+- A `RotorEffectiveness` uORB message so the scale is visible to logging.
+
+## Experimental setup
+x500 quadrotor, PX4 v1.18 beta, Gazebo Harmonic. One rotor stepped through 100, 75, 50, 25 and 0% at a 20 m hold.
+
+## Results and visualizations
+With sequential desaturation the vehicle held hover at 75% and 50% and fell after the step to 25%. With the pseudo-inverse it held through 25% and fell at 0%.
+
+<Figure src="/media/px4/sweep_final_recorded.png" width={1783} height={1184} alt="Altitude and motor commands during the effectiveness sweep with sequential desaturation" caption="Recorded sweep with sequential desaturation." />
+
+<Gallery>
+  <Figure src="/media/px4/sweep_pseudoinverse.png" width={1783} height={1184} alt="The same sweep with the pseudo-inverse allocator" caption="The same sweep with the pseudo-inverse allocator." />
+  <Figure src="/media/px4/phase1_reference.png" width={1281} height={701} alt="Reference run with a hard motor failure and the stock allocator" caption="Reference: hard failure with the stock allocator." />
+</Gallery>
+
+## Failure analysis and lessons learned
+Each configuration was run once, so there is no measure of run-to-run variation, and the difference at 25% is **not a ranking** of the two methods. This is simulation only.
+
+## Future directions
+Repeat across seeds, then compare the allocators at 25% with error bars. A learned allocation policy is the natural follow-up, and the place to want a stability argument.

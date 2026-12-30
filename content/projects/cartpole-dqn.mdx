@@ -1,0 +1,24 @@
+---
+title: CartPole, from Rule to Learned Policy
+short: CartPole
+summary: Random, hand-written and DQN agents on one environment, to see what learning buys over design.
+domain: Reinforcement learning
+status: result
+year: "2026"
+stack: [Gymnasium, PyTorch, DQN]
+interests: [control, robot-learning]
+order: 9
+links:
+  - { label: "Code on GitHub", href: "https://github.com/Amartya106/rl-learning-exps" }
+---
+## Overview and motivation
+CartPole is an inverted pendulum dressed up as a benchmark, which makes it the right place to ask what learning gives you that a designed controller does not.
+
+## Technical methodology
+A random agent sets the floor, a rule on the pole angle shows what domain knowledge does, and a DQN shows what learning adds.
+
+## Results and visualizations
+<Figure src="/media/cartpole/rl-training.png" width={640} height={480} alt="Per-episode reward with a moving average" caption="The moving average climbs while single episodes stay noisy." />
+
+## Failure analysis and lessons learned
+A DQN that has solved CartPole on average can still drop an episode. The epsilon schedule changed results more than the network did. A reward curve offers a trend; a control engineer asks for a guarantee.

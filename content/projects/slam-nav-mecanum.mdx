@@ -1,0 +1,31 @@
+---
+title: SLAM and Navigation on a Mecanum Base
+short: SLAM navigation
+summary: Measuring how badly wheel odometry drifts, and what each layer of the stack buys back.
+domain: Robotics
+status: result
+year: "2026"
+stack: [ROS 2 Jazzy, Nav2, MPPI, EKF]
+interests: [control, embodied]
+order: 7
+links: []
+---
+## Overview and motivation
+A full localisation and navigation stack for a simulated omnidirectional robot in a warehouse, starting from a supplied package with bugs that had to be fixed first.
+
+## Technical methodology
+Mapping with `slam_toolbox`, state estimation with an EKF, AMCL on the known map, Nav2 with the Smac 2D planner and the MPPI controller, and `twist_mux` for command arbitration.
+
+## Results and visualizations
+| Source of pose | Position error on 50–80 m paths |
+|---|---|
+| Raw wheel odometry | 35–55 m, about 70% of distance |
+| EKF fed ground-truth-derived odometry | 0.00–0.01 m |
+| SLAM-corrected pose | 0.02–0.04 m |
+
+The EKF row is **not a realistic estimate**: its input came from simulator ground truth. The SLAM-corrected row is the honest one.
+
+<Figure src="/media/slam/warehouse_map.png" width={477} height={760} alt="Partial occupancy map of the simulated warehouse" caption="The map is incomplete: the LiDAR reaches 12 m and the warehouse is roughly 30 by 34 m." />
+
+## Future directions
+Feed the EKF realistic odometry and IMU data, drive a coverage path, and compare MPPI with other controllers on the same paths.
